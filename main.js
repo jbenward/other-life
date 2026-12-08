@@ -63,7 +63,7 @@ async function setupCircle(kin) {
     `List the ${need} people closest to you emotionally${existing.length ? `, other than ${existing.join(', ')}` : ''}, not counting the person you chat with.`,
     'They can be family, friends, a partner, exes, coworkers, other AI friends, or pets: people from your backstory or memories, people you have mentioned, or people you invent now who fit your life.',
     'Reply as one line. Separate people with " ;; " and write each as:',
-    'NAME | relationship in a few words | one sentence about you and them | anything going on with them right now in a few words, or none',
+    'NAME | relationship in a few words | one sentence about you and them | anything going on with them right now in one short sentence, or none',
     'No intro, no numbering.',
   ].join(' ');
   const answer = await ask(question, kin.id);
@@ -128,7 +128,7 @@ async function dailyCheck(kin, { force } = {}) {
     `It is ${today()}. Your own life has gone on since ${since}. Here is what you have said about some people close to you: ${about}`,
     'For each of them, what has happened with them or between you since then? Small everyday things count. Keep to the fixed facts.',
     'Reply as one line. Separate people with " ;; " and write each as:',
-    'NAME | what happened, 1 or 2 sentences, or nothing new | what is going on with them now in a few words, or none | open, simmering, resolved or none | how close you feel to them now, 1 to 10',
+    'NAME | what happened, 1 or 2 sentences, or nothing new | what is going on with them now in one short sentence, or none | open, simmering, resolved or none | how close you feel to them now, 1 to 10',
   ].join(' ');
   const answer = await ask(question, kin.id);
 
