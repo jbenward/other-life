@@ -1,0 +1,175 @@
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const fmt = (iso, withTime) => { try { return new Date(iso).toLocaleString(undefined, withTime ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return ''; } };
+
+  let kinId = '';
+  let circle = { people: [] };
+  let diary = { entries: [] };
+  let state = {};
+  let settings = { threshold: 25, focus: 3 };
+  let selectedId = '';
+  let canSave = false;
+  let busy = false;
+
+  const P = { circle: () => `circle/${kinId}.json`, diary: () => `diary/${kinId}.json`, state: () => `state/${kinId}.json`, settings: 'settings.json' };
+  function setStatus(text, kind) { $('statusText').textContent = text || ''; $('statusDot').className = 'dot ' + (kind || ''); $('status').classList.toggle('hidden', !text); }
+  function setBusy(b) { busy = b; ['checkNow', 'setup'].forEach((id) => { $(id).disabled = b || !kinId; }); }
+
+  function renderGate() {
+    const t = Number(settings.threshold);
+    if (!circle.people.length) { $('gateText').textContent = 'No circle yet. Ask the Kin who is in their life to start.'; $('gateDot').className = 'dot warn'; return; }
+    const last = state.last_check ? `Last check ${fmt(state.last_check, true)}` : 'No check yet';
+    const gate = state.last_count != null ? ` · ${state.last_count} messages counted at the last look (needs ${t})` : ` · needs ${t} messages`;
+    $('gateText').textContent = `${last}${gate} · next check this evening`;
+    $('gateDot').className = 'dot ' + (state.last_count == null || state.last_count >= t ? 'good' : 'warn');
+  }
+
+  function closenessText(p) {
+    const c = p.closeness || [];
+    if (!c.length) return '';
+    const now = c[c.length - 1].score; const prev = c.length > 1 ? c[c.length - 2].score : null;
+    return `Closeness ${now}/10${prev != null && prev !== now ? (now > prev ? ' ↑' : ' ↓') : ''}`;
+  }
+
+  function renderRoster() {
+    const box = $('roster'); box.textContent = '';
+    $('circleLabel').textContent = `Circle · ${circle.people.length} ${circle.people.length === 1 ? 'person' : 'people'}`;
+    $('setup').classList.toggle('hidden', circle.people.length >= 10);
+    $('setup').textContent = circle.people.length ? `Fill the circle to 10` : 'Ask who is in their life';
+    if (!circle.people.length) box.appendChild(el('div', 'empty', 'The Kin will name the 10 people closest to them: family, friends, exes, coworkers, pets.'));
+    circle.people.forEach((p) => {
+      const card = el('div', 'card person' + (p.id === selectedId ? ' sel' : ''));
+      const left = el('div'); left.appendChild(el('b', null, p.name)); left.appendChild(el('span', 'muted', p.relation || ''));
+      card.appendChild(left);
+      if (p.issue && (p.issue_status === 'open' || p.issue_status === 'simmering')) card.appendChild(el('span', 'badge b-warn', p.issue_status));
+      card.addEventListener('click', () => { selectedId = p.id; renderRoster(); renderDetail(); });
+      box.appendChild(card);
+    });
+  }
+
+  function renderDetail() {
+    const p = circle.people.find((x) => x.id === selectedId);
+    $('detail').classList.toggle('hidden', !p);
+    if (!p) return;
+    $('pName').value = p.name || ''; $('pRel').value = p.relation || ''; $('pBlurb').value = p.blurb || '';
+    $('pCanon').value = p.canon || ''; $('pIssue').value = p.issue || ''; $('pStatus').value = p.issue_status || 'none';
+    $('pClose').textContent = closenessText(p); $('pClose').classList.toggle('hidden', !closenessText(p));
+    const box = $('entries'); box.textContent = '';
+    const list = diary.entries.filter((e) => e.person_id === p.id);
+    if (!list.length) box.appendChild(el('div', 'empty', 'No diary entries yet.'));
+    list.forEach((e) => {
+      const card = el('div', 'card entry');
+      const head = el('div', 'row');
+      head.appendChild(el('b', null, fmt(e.at) + (e.by === 'you' ? ' · added by you' : '')));
+      const acts = el('span', 'row');
+      const share = el('button', 'link', 'Share news'); share.addEventListener('click', () => shareNews(e.id));
+      const edit = el('button', 'link', 'Edit'); const del = el('button', 'link danger', 'Delete');
+      acts.append(share, edit, del); head.appendChild(acts);
+      const text = el('div', null, e.text);
+      card.append(head, text);
+      edit.addEventListener('click', () => {
+        const ta = document.createElement('textarea'); ta.rows = 3; ta.value = e.text;
+        const save = el('button', 'primary', 'Save'); const cancel = el('button', null, 'Cancel');
+        const row = el('div', 'row'); row.append(save, cancel);
+        text.replaceWith(ta); card.appendChild(row);
+        cancel.addEventListener('click', renderDetail);
+        save.addEventListener('click', async () => { e.text = ta.value.trim() || e.text; await saveDiary('Entry saved.'); renderDetail(); });
+      });
+      let armed = 0;
+      del.addEventListener('click', async () => {
+        if (Date.now() - armed > 4000) { armed = Date.now(); del.textContent = 'Press again'; return; }
+        diary.entries = diary.entries.filter((x) => x.id !== e.id); await saveDiary('Entry deleted.'); renderDetail();
+      });
+      box.appendChild(card);
+    });
+  }
+
+  async function saveCircle(msg) {
+    if (!canSave) return setStatus('Saved data could not be read, so nothing is saved.', 'bad');
+    try { await Kin.writeJSON(P.circle(), circle); setStatus(msg, 'good'); } catch { setStatus('Could not save.', 'bad'); }
+  }
+  async function saveDiary(msg) {
+    if (!canSave) return setStatus('Saved data could not be read, so nothing is saved.', 'bad');
+    diary.entries.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    try { await Kin.writeJSON(P.diary(), diary); setStatus(msg, 'good'); } catch { setStatus('Could not save.', 'bad'); }
+  }
+
+  async function load() {
+    if (!kinId) return;
+    try {
+      [circle, diary, state, settings] = await Promise.all([
+        Kin.readJSON(P.circle(), { people: [] }), Kin.readJSON(P.diary(), { entries: [] }),
+        Kin.readJSON(P.state(), {}), Kin.readJSON(P.settings, {}),
+      ]);
+      if (!Array.isArray(circle.people)) circle = { people: [] };
+      if (!Array.isArray(diary.entries)) diary = { entries: [] };
+      settings = { threshold: 25, focus: 3, ...settings };
+      canSave = true;
+    } catch { canSave = false; setStatus('Could not read saved data. Nothing will be saved until it can.', 'bad'); }
+    if (!circle.people.some((p) => p.id === selectedId)) selectedId = (circle.people[0] || {}).id || '';
+    $('threshold').value = settings.threshold; $('focus').value = settings.focus;
+    renderGate(); renderRoster(); renderDetail(); setBusy(busy);
+  }
+
+  async function runAction(name, label, input) {
+    if (busy) return;
+    setBusy(true); setStatus(label, 'busy');
+    const r = await Kin.action(name, { kin_id: kinId, ...(input || {}) });
+    setBusy(false);
+    setStatus(r.summary || (r.ok ? 'Done.' : 'That did not work.'), r.ok ? 'good' : 'bad');
+    await load();
+  }
+  const shareNews = (entryId) => runAction('share_news', 'Passing the news to the Kin…', { entry_id: entryId });
+
+  async function initKins(msg) {
+    const list = (msg && msg.kins) || [];
+    const sel = $('kin'); sel.textContent = '';
+    list.forEach((k) => { const o = el('option', null, k.name); o.value = k.id; sel.appendChild(o); });
+    const current = msg && typeof msg.current === 'string' ? msg.current : '';
+    kinId = (list.find((k) => k.id === kinId) || list.find((k) => k.id === current) || list[0] || {}).id || '';
+    sel.value = kinId;
+    if (!list.length) { $('gateText').textContent = 'No Kin is attached yet. Open this app’s settings → Kins to add one.'; return; }
+    await load();
+  }
+
+  $('kin').addEventListener('change', (e) => { kinId = e.target.value; selectedId = ''; load(); });
+  $('setup').addEventListener('click', () => runAction('setup_circle', 'Asking the Kin who is in their life… this can take a few seconds.'));
+  $('checkNow').addEventListener('click', () => runAction('check_now', 'Asking what has changed…'));
+  $('savePerson').addEventListener('click', async () => {
+    const p = circle.people.find((x) => x.id === selectedId); if (!p) return;
+    Object.assign(p, { name: $('pName').value.trim() || p.name, relation: $('pRel').value.trim(), blurb: $('pBlurb').value.trim(),
+      canon: $('pCanon').value.trim(), issue: $('pIssue').value.trim(), issue_status: $('pStatus').value, updated_at: new Date().toISOString() });
+    await saveCircle('Saved.'); renderRoster();
+  });
+  let delArmed = 0;
+  $('delPerson').addEventListener('click', async () => {
+    if (Date.now() - delArmed > 4000) { delArmed = Date.now(); $('delPerson').textContent = 'Press again to delete'; setTimeout(() => { $('delPerson').textContent = 'Delete person'; }, 4100); return; }
+    circle.people = circle.people.filter((x) => x.id !== selectedId);
+    diary.entries = diary.entries.filter((e) => e.person_id !== selectedId);
+    selectedId = (circle.people[0] || {}).id || '';
+    await saveCircle('Person deleted.'); await saveDiary('Person deleted.'); renderRoster(); renderDetail(); renderGate();
+  });
+  $('addPerson').addEventListener('click', async () => {
+    if (!kinId) return;
+    const p = { id: newId(), name: 'New person', relation: '', blurb: '', canon: '', issue: '', issue_status: 'none', closeness: [], source: 'you', added_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+    circle.people.push(p); selectedId = p.id;
+    await saveCircle('Added. Fill in their details and press Save.'); renderRoster(); renderDetail(); renderGate();
+    $('pName').select();
+  });
+  $('addEntry').addEventListener('click', async () => {
+    const text = $('newEntry').value.trim(); if (!text || !selectedId) return;
+    diary.entries.push({ id: newId(), person_id: selectedId, at: new Date().toISOString(), text, by: 'you' });
+    $('newEntry').value = ''; await saveDiary('Entry added.'); renderDetail();
+  });
+  $('saveSettings').addEventListener('click', async () => {
+    settings = { threshold: Math.max(0, Number($('threshold').value) || 0), focus: Math.min(10, Math.max(1, Number($('focus').value) || 3)) };
+    try { await Kin.writeJSON(P.settings, settings); setStatus('Settings saved.', 'good'); } catch { setStatus('Could not save settings.', 'bad'); }
+    renderGate();
+  });
+
+  setStatus('');
+  Kin.onKins(initKins);
+  Kin.kins().then(initKins);
+})();

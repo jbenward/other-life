@@ -1,0 +1,42 @@
+{
+  "kin": 1,
+  "name": "The Other Life of a Kin",
+  "purpose": "Keeps a diary of your Kin's own circle of family, friends, exes and pets, and once a day, if you have been talking, asks what has changed with them.",
+  "triggers": [{ "on": "schedule", "cron": "17 20 * * *", "tz": "user" }],
+  "run": { "entry": "node main.js", "timeout": "5m" },
+  "screens": [{ "slot": "panel", "entry": "screen/index.html", "title": "Their circle" }],
+  "actions": [
+    {
+      "name": "my_people",
+      "description": "Use when you need to remember the people in your own life (family, friends, partners, exes, coworkers, pets) or what is going on with one of them lately.",
+      "input": {
+        "type": "object",
+        "properties": { "name": { "type": "string", "maxLength": 80 } }
+      },
+      "by": ["kin"]
+    },
+    {
+      "name": "setup_circle",
+      "description": "Only used from the circle screen: asks the Kin to name the people closest to it.",
+      "input": { "type": "object", "properties": { "kin_id": { "type": "string" } } },
+      "by": ["user"]
+    },
+    {
+      "name": "check_now",
+      "description": "Only used from the circle screen: asks the Kin what has changed with its people now.",
+      "input": { "type": "object", "properties": { "kin_id": { "type": "string" } } },
+      "by": ["user"]
+    },
+    {
+      "name": "share_news",
+      "description": "Only used from the circle screen: lets the Kin tell the person about a diary entry in chat.",
+      "input": {
+        "type": "object",
+        "properties": { "kin_id": { "type": "string" }, "entry_id": { "type": "string" } },
+        "required": ["entry_id"]
+      },
+      "by": ["user"]
+    }
+  ],
+  "grants": ["kin:read", "chat:read:2"]
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Other Life of a Kin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .person { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .person b { display: block; }
+  .closeness { font-variant-numeric: tabular-nums; }
+  .entry .row { justify-content: space-between; }
+  .field-label { font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+  .canon { background: var(--tint); border-radius: 8px; padding: 8px 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="bar">
+    <h1>The Other Life of a Kin</h1>
+    <select id="kin" class="kin" aria-label="Kin"></select>
+  </header>
+
+  <div class="status"><span class="dot" id="gateDot"></span><span id="gateText" class="grow">Loading…</span><button id="checkNow">Check now</button></div>
+
+  <div class="two-col" style="margin-top:6px">
+    <section>
+      <div class="section-label"><span id="circleLabel">Circle</span><button class="link" id="addPerson">+ Add person</button></div>
+      <div id="roster" class="stack"></div>
+      <div class="row" style="margin-top:8px"><button id="setup" class="primary hidden">Ask who is in their life</button></div>
+    </section>
+
+    <section id="detail" class="card hidden">
+      <div class="row" style="justify-content:space-between">
+        <input id="pName" type="text" aria-label="Name" style="font-weight:600;font-size:17px;max-width:240px">
+        <span class="badge b-accent closeness" id="pClose"></span>
+      </div>
+      <div class="field-label">Relationship</div><input id="pRel" type="text">
+      <div class="field-label">About them</div><textarea id="pBlurb" rows="2"></textarea>
+      <div class="field-label">Pinned facts (daily updates keep to these)</div><textarea id="pCanon" class="canon" rows="2" placeholder="e.g. older sister, nurse in Denver, calls on Sundays"></textarea>
+      <div class="field-label">Going on right now</div>
+      <div class="row"><input id="pIssue" type="text" class="grow">
+        <select id="pStatus" style="width:auto"><option value="none">none</option><option value="open">open</option><option value="simmering">simmering</option><option value="resolved">resolved</option></select></div>
+      <div class="row" style="margin-top:10px"><button id="savePerson" class="primary">Save</button><button id="delPerson" class="danger">Delete person</button></div>
+
+      <div class="section-label"><span>Diary</span></div>
+      <div class="row"><textarea id="newEntry" class="grow" rows="2" placeholder="Add an entry yourself…"></textarea></div>
+      <div class="row" style="justify-content:flex-end;margin-top:6px"><button id="addEntry">Add entry</button></div>
+      <div id="entries" class="stack" style="margin-top:8px"></div>
+    </section>
+  </div>
+
+  <details style="margin-top:18px">
+    <summary class="muted">Settings</summary>
+    <div class="card stack" style="margin-top:8px">
+      <label class="inline">Messages needed before a daily check <input id="threshold" type="number" min="0" max="500" style="width:90px"></label>
+      <label class="inline">People asked about per check <input id="focus" type="number" min="1" max="10" style="width:90px"></label>
+      <div class="muted">The check runs every evening. It is skipped when you have exchanged fewer messages than this with the Kin since the last one.</div>
+      <div><button id="saveSettings">Save settings</button></div>
+    </div>
+  </details>
+  <div class="status" id="status"><span class="dot" id="statusDot"></span><span id="statusText"></span></div>
+</main>
+<script src="bridge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
