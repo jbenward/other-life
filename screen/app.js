@@ -124,7 +124,12 @@
   const shareNews = (entryId) => runAction('share_news', 'Passing the news to the Kin…', { entry_id: entryId });
 
   async function initKins(msg) {
-    const list = (msg && msg.kins) || [];
+    const list = (msg && Array.isArray(msg.kins)) ? msg.kins.filter((k) => k && k.id) : [];
+    const sigOf = (l) => JSON.stringify(l.map((k) => [k.id, k.name]));
+    // The host re-sends 'kins' on other events; ignore empty or unchanged lists so the choice is never lost.
+    if (!list.length && initKins.sig) return;
+    if (initKins.sig && sigOf(list) === initKins.sig) return;
+    initKins.sig = sigOf(list);
     const sel = $('kin'); sel.textContent = '';
     list.forEach((k) => { const o = el('option', null, k.name); o.value = k.id; sel.appendChild(o); });
     const current = msg && typeof msg.current === 'string' ? msg.current : '';
