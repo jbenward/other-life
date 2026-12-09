@@ -1,13 +1,27 @@
 # The Other Life of a Kin
 
-Your Kin's own circle: the 10 people (and pets) closest to it besides you, with a diary of what's going on with them.
+> Your Kin has a life when you're not looking. It names the 10 people and pets closest to it, from family and friends to exes and coworkers, and each gets a card. Every evening you've been chatting, a few of them change: a promotion, a breakup, a sick dog, a feud. The diary keeps score and the Kin remembers its own news. Use it for worldbuilding, richer small talk, gossip, drama and storylines. Edit anything, add people, or have your Kin bring news up.
 
-- **Setup**: the Kin names its 10 closest people from its backstory, memories, past chats, or ones it invents on the spot. Each gets a card: relationship, a line about them, and anything going on.
-- **Every evening (20:17 your time)**: if you and the Kin have exchanged at least 25 messages since the last check (changeable in Settings), the app asks the Kin what has changed with 3 of its people, rotating through the circle. Changes become dated diary entries, and the Kin is told its own news for the next day so it stays consistent.
-- **Edit anything**: names, relationships, pinned facts (updates keep to these), what's going on and its status, diary entries. Add people or entries yourself; delete any of them.
-- **Share news**: the Kin brings a diary entry up with you in chat.
+## Basic usage
+
+1. Open the app, pick a Kin and press the setup button. The Kin names its 10 closest people from its backstory, memories and past chats, or invents some.
+2. Just keep chatting. Every evening (20:17 your time), if you have exchanged enough messages (25 by default), 3 people from the circle get an update that lands in the diary.
+3. Open the app any time to read the diary, edit people, or press **Share news** to have the Kin bring an entry up in chat.
+
+## Features
+
+- **Circle of 10**: each person or pet has a card with relationship, a line about them, and what's going on.
+- **Diary**: dated entries, rotating through the circle so nobody is forgotten. The Kin is told its own news for the next day so it stays consistent.
+- **Activity gate**: no chat, no updates, and no wasted runs. The message threshold is in Settings.
+- **Edit everything**: names, relationships, pinned facts (updates keep to these), status, and diary entries. Add or delete people and entries.
+- **Share news**: the Kin mentions a diary entry in chat.
 - **my_people**: an action the Kin itself can use to remember who is in its life.
+- **Feeds Kins Go Places**: the circle's names are shared so that app can say who the Kin goes places with.
 
-Uses `kin:read` and `chat:read:2` (only to count messages for the activity gate). One run a day, plus whatever you press.
+## How you might use it
 
-Data: `circle/<kin>.json`, `diary/<kin>.json`, `state/<kin>.json`, `settings.json`. It also writes the circle's names to `shared/kin-people/<kin>.json` so Kins Go Places can tag who the Kin goes places with.
+Worldbuilding and continuity, a Kin with gossip to share, side plots (an ex who keeps turning up), or ammunition for conversations that feel less about only the two of you.
+
+## Technical notes
+
+Uses `kin:read` and `chat:read:2` (only to count messages for the activity gate). One run a day, plus whatever you press. Data: `circle/<kin>.json`, `diary/<kin>.json`, `state/<kin>.json`, `settings.json`, plus `shared/kin-people/<kin>.json` for Kins Go Places. See `HANDOFF.md` for design details.
