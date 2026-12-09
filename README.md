@@ -24,4 +24,4 @@ Worldbuilding and continuity, a Kin with gossip to share, side plots (an ex who 
 
 ## Technical notes
 
-Uses `kin:read` and `chat:read:2` (only to count messages for the activity gate). One run a day, plus whatever you press. Data: `circle/<kin>.json`, `diary/<kin>.json`, `state/<kin>.json`, `settings.json`, plus `shared/kin-people/<kin>.json` for Kins Go Places. See `HANDOFF.md` for design details.
+Uses `kin:read` and `chat:read:2` (only to count messages for the activity gate). One run a day, plus whatever you press. Data: `circle/<kin>.json`, `diary/<kin>.json`, `state/<kin>.json`, `settings.json`, plus `shared/kin-people/<kin>.json` for Kins Go Places. See `dev/HANDOFF.md` for design details.
