@@ -25,3 +25,12 @@ Worldbuilding and continuity, a Kin with gossip to share, side plots (an ex who 
 ## Technical notes
 
 Uses `kin:read` and `chat:read:2` (only to count messages for the activity gate). One run a day, plus whatever you press. Data: `circle/<kin>.json`, `diary/<kin>.json`, `state/<kin>.json`, `settings.json`, plus `shared/kin-people/<kin>.json` for Kins Go Places. See `dev/HANDOFF.md` for design details.
+
+## Sending to Kindroid
+
+`kin send .` uploads everything committed in a repo, every branch included, so don't send this repo directly. `dev/publish.mjs` copies only the files the app runs from (`kin.json`, `main.js`, `package.json`, `README.md`, `src/`, `screen/`) into a fresh one-commit repo and sends that. `dev/` and `test/` stay on GitHub only.
+
+```
+node dev/publish.mjs --dry-run        # list what would be sent
+KIN_TOKEN=... node dev/publish.mjs    # send (needs kin.mjs in the repo root, /tmp/kincli, or KIN_CLI)
+```
