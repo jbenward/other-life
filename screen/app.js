@@ -161,7 +161,7 @@ import * as T from './lib/transfer.js';
   }
   async function txPaste() {
     const text = await T.readClipboard();
-    if (text === null) { $('pasteBox').classList.remove('hidden'); $('pasteTarget').focus(); return; }
+    if (text === null) { $('pasteHint').textContent = `This device won't let the app read the clipboard directly. ${T.pasteHint()} in the box: it imports as soon as it lands.`; $('pasteBox').classList.remove('hidden'); $('pasteTarget').focus(); return; }
     await txImport(text);
   }
   async function txImport(text) {
@@ -201,7 +201,7 @@ import * as T from './lib/transfer.js';
 
   $('txCopy').addEventListener('click', txCopy);
   $('txPaste').addEventListener('click', txPaste);
-  $('pasteTarget').addEventListener('paste', (e) => { e.preventDefault(); txImport((e.clipboardData && e.clipboardData.getData('text')) || ''); });
+  T.listenForPaste(txImport);
   $('kin').addEventListener('change', (e) => { kinId = e.target.value; selectedId = ''; load(); });
   $('setup').addEventListener('click', () => runAction('setup_circle', 'Asking the Kin who is in their life… this can take a few seconds.'));
   $('checkNow').addEventListener('click', () => runAction('check_now', 'Asking what has changed…'));
