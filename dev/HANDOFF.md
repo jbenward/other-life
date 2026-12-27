@@ -97,3 +97,7 @@ Everything is editable. The user can add people and entries, or delete them. "Sh
 - **Storyline threads:** each issue could keep its own history beyond status, and closeness could be shown as a small chart.
 - **New people:** the circle is fixed at 10 unless the user adds someone. The check could occasionally ask whether anyone new matters.
 - **Journal entries:** a "Journal" button for important people, drafting entries the way Secrets, Secrets does.
+
+## Copy and paste (2026-12-27)
+
+`screen/lib/aliases.js` and `screen/lib/transfer.js` are the same files as in Random Events and Secrets, Secrets (keep them identical). The screen's Copy builds one headed, delimited block with every attached Kin's circle (all person fields) and `aliases.json`; Paste merges people by name (newer `updated_at` wins) into `circle/<kin>.json` for attached Kins, rewrites `shared/kin-people/<kin>.json` for Kins Go Places, and merges aliases into `aliases.json`. Diary entries are not included. Unverified on the platform: clipboard reads from a screen button press; the fallback is a paste box that imports on paste.

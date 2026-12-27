@@ -16,6 +16,7 @@
 - **Edit everything**: names, relationships, pinned facts (updates keep to these), status, and diary entries. Add or delete people and entries.
 - **Share news**: the Kin mentions a diary entry in chat.
 - **my_people**: an action the Kin itself can use to remember who is in its life.
+- **Copy and paste between your Kin apps**: one button copies every person in every Kin's circle, with all their details, plus your aliases. Paste in Random Events or Secrets, Secrets and they can use those people (Random Events offers them in suggestions and recaps; Secrets in its Who boxes). Paste here brings people in from the others. Diary entries are not copied.
 - **Feeds Kins Go Places**: the circle's names are shared so that app can say who the Kin goes places with.
 
 ## How you might use it
