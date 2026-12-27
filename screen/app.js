@@ -161,7 +161,7 @@ import * as T from './lib/transfer.js';
   }
   async function txPaste() {
     const text = await T.readClipboard();
-    if (text === null) { $('pasteHint').textContent = `This device won't let the app read the clipboard directly. ${T.pasteHint()} in the box: it imports as soon as it lands.`; $('pasteBox').classList.remove('hidden'); $('pasteTarget').focus(); return; }
+    if (text === null) { $('pasteHint').textContent = `This device won't let the app read the clipboard directly. ${T.pasteHint()}: it imports as soon as it lands.`; $('pasteBox').classList.remove('hidden'); $('pasteTarget').focus(); return; }
     await txImport(text);
   }
   async function txImport(text) {
