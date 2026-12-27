@@ -51,6 +51,16 @@
   </div>
 
   <details style="margin-top:18px">
+    <summary class="muted">Copy and paste between your Kin apps</summary>
+    <div class="card stack" style="margin-top:8px">
+      <div class="muted">One tap copies every person in every Kin's circle (all their details) and your aliases. Press Paste here, or in Random Events or Secrets, Secrets, to bring it in. Diary entries are not included.</div>
+      <div class="row"><button id="txCopy" class="primary">Copy everything</button><button id="txPaste">Paste</button></div>
+      <div id="pasteBox" class="hidden stack"><div class="muted">This device won't let the app read the clipboard directly. Press and hold in the box and tap Paste: it imports as soon as it lands.</div><textarea id="pasteTarget" rows="2" placeholder="Press and hold here, then tap Paste"></textarea></div>
+      <div class="muted" id="txInfo"></div>
+    </div>
+  </details>
+
+  <details style="margin-top:12px">
     <summary class="muted">Settings</summary>
     <div class="card stack" style="margin-top:8px">
       <label class="inline">Messages needed before a daily check <input id="threshold" type="number" min="0" max="500" style="width:90px"></label>
@@ -62,6 +72,6 @@
   <div class="status" id="status"><span class="dot" id="statusDot"></span><span id="statusText"></span></div>
 </main>
 <script src="bridge.js"></script>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

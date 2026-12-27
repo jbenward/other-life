@@ -1,3 +1,6 @@
+import * as A from './lib/aliases.js';
+import * as T from './lib/transfer.js';
+
 (function () {
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -5,6 +8,7 @@
   const fmt = (iso, withTime) => { try { return new Date(iso).toLocaleString(undefined, withTime ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: 'numeric' }); } catch { return ''; } };
 
   let kinId = '';
+  let attached = []; // the Kins this app is attached to
   let circle = { people: [] };
   let diary = { entries: [] };
   let state = {};
@@ -130,6 +134,7 @@
     if (!list.length && initKins.sig) return;
     if (initKins.sig && sigOf(list) === initKins.sig) return;
     initKins.sig = sigOf(list);
+    attached = list;
     const sel = $('kin'); sel.textContent = '';
     list.forEach((k) => { const o = el('option', null, k.name); o.value = k.id; sel.appendChild(o); });
     const current = msg && typeof msg.current === 'string' ? msg.current : '';
@@ -139,6 +144,64 @@
     await load();
   }
 
+
+  // ---------- Copy and paste between Kin apps ----------
+
+  const ALIASES = 'aliases.json';
+  async function txCopy() {
+    if (!canSave && kinId) return txStatus('Saved data could not be read, so nothing was copied.', 'bad');
+    const circles = {};
+    for (const k of attached) {
+      const c = await Kin.readJSON(`circle/${k.id}.json`, { people: [] }).catch(() => ({ people: [] }));
+      circles[k.id] = { kinName: k.name, people: Array.isArray(c.people) ? c.people : [] };
+    }
+    const aliases = A.readAliasFile(await Kin.readJSON(ALIASES, null).catch(() => null));
+    const text = T.buildTransfer({ from: 'other-life', aliases, circles });
+    txStatus((await T.copyText(text)) ? 'Copied. Open another Kin app and press Paste.' : "Couldn't copy here. Try again.", 'good');
+  }
+  async function txPaste() {
+    const text = await T.readClipboard();
+    if (text === null) { $('pasteBox').classList.remove('hidden'); $('pasteTarget').focus(); return; }
+    await txImport(text);
+  }
+  async function txImport(text) {
+    const r = T.parseTransfer(text);
+    if (!r.ok) return txStatus(r.error, 'bad');
+    const ours = new Set(attached.map((k) => k.id));
+    const skipped = Object.keys(r.circles).filter((id) => !ours.has(id)).length;
+    let added = 0; let updated = 0;
+    try {
+      for (const k of attached) {
+        const inc = r.circles[k.id];
+        if (!inc || !inc.people.length) continue;
+        const cur = await Kin.readJSON(`circle/${k.id}.json`, { people: [] });
+        if (!Array.isArray(cur.people)) cur.people = [];
+        const m = T.mergeCircles({ [k.id]: { people: cur.people } }, { [k.id]: inc });
+        if (!(m.added || m.updated)) continue;
+        added += m.added; updated += m.updated;
+        cur.people = m.circles[k.id].people.map((p) => {
+          const old = cur.people.find((x) => x.name.trim().toLowerCase() === p.name.trim().toLowerCase());
+          return { ...(old || {}), ...p, id: (old && old.id) || p.id || newId(), source: (old && old.source) || p.source || 'you' };
+        });
+        await Kin.writeJSON(`circle/${k.id}.json`, cur);
+        // so Kins Go Places can tag them right away
+        Kin.writeJSON(`shared/kin-people/${k.id}.json`, { updated_at: new Date().toISOString(), people: cur.people.map((p) => ({ name: p.name, relation: p.relation })) }).catch(() => {});
+      }
+      const have = A.readAliasFile(await Kin.readJSON(ALIASES, null).catch(() => null));
+      const merged = A.mergeAliases(have, r.aliases);
+      const before = new Map(have.map((a) => [a.id, JSON.stringify(a)]));
+      const changed = A.liveAliases(merged.aliases).filter((a) => before.get(a.id) !== JSON.stringify(a)).length;
+      if (!A.sameAliases(have, merged.aliases)) await Kin.writeJSON(ALIASES, A.aliasFile(merged.aliases));
+      $('pasteBox').classList.add('hidden'); $('pasteTarget').value = '';
+      txStatus(T.describeImport({ aliasCount: changed, added, updated, skippedKins: skipped }), 'good');
+    } catch { txStatus('Could not save everything. Try again.', 'bad'); }
+    await load();
+  }
+  function txStatus(text, kind) { $('txInfo').textContent = text; setStatus(text, kind); }
+
+  $('txCopy').addEventListener('click', txCopy);
+  $('txPaste').addEventListener('click', txPaste);
+  $('pasteTarget').addEventListener('paste', (e) => { e.preventDefault(); txImport((e.clipboardData && e.clipboardData.getData('text')) || ''); });
   $('kin').addEventListener('change', (e) => { kinId = e.target.value; selectedId = ''; load(); });
   $('setup').addEventListener('click', () => runAction('setup_circle', 'Asking the Kin who is in their life… this can take a few seconds.'));
   $('checkNow').addEventListener('click', () => runAction('check_now', 'Asking what has changed…'));
