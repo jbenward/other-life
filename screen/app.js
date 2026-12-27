@@ -1,4 +1,5 @@
 import * as A from './lib/aliases.js';
+import * as CH from './lib/chrome.js';
 import * as T from './lib/transfer.js';
 import * as SP from './lib/syncpanel.js';
 
@@ -19,16 +20,53 @@ import * as SP from './lib/syncpanel.js';
   let busy = false;
 
   const P = { circle: () => `circle/${kinId}.json`, diary: () => `diary/${kinId}.json`, state: () => `state/${kinId}.json`, settings: 'settings.json' };
-  function setStatus(text, kind) { $('statusText').textContent = text || ''; $('statusDot').className = 'dot ' + (kind || ''); $('status').classList.toggle('hidden', !text); }
+  let gatePill = ['wait', 'Loading…'];
+  function setStatus(text, kind) {
+    $('statusText').textContent = text || ''; $('statusDot').className = 'dot ' + (kind || ''); $('status').classList.toggle('hidden', !text);
+    if (text) chrome.setStatus({ good: 'ok', busy: 'busy', warn: 'wait', bad: 'bad' }[kind] || 'ok', text);
+    else chrome.setStatus(...gatePill);
+  }
+  let myAlias = '';
+  const chrome = CH.mountChrome({
+    host: $('chrome'), title: 'The Other Life of a Kin', tab: 'circle',
+    tabs: [['circle', 'Circle'], ['people', 'People & sync'], ['settings', 'Settings'], ['how', 'How to use']],
+    onKin: (id) => { kinId = id; selectedId = ''; load(); },
+    onAlias: async (id) => { myAlias = id; try { await Kin.writeJSON(CH.MY_ALIAS_FILE, { id }); setStatus('Saved. The daily check will know who you are chatting as.', 'good'); } catch { setStatus('Could not save.', 'bad'); } },
+    onTab: (t) => { CH.showPane(t); if (t === 'people') drawSync(); },
+  });
+  async function loadAliasPick() {
+    const list = A.readAliasFile(await Kin.readJSON('aliases.json', null).catch(() => null));
+    try { myAlias = (await Kin.readJSON(CH.MY_ALIAS_FILE, null))?.id || myAlias; } catch { /* keep */ }
+    myAlias = chrome.setAliases(list, myAlias);
+  }
+  $('howHost').innerHTML = CH.howToHtml({ app: 'other-life', name: 'The Other Life of a Kin',
+    basics: [
+      'Pick your Kin (Working Kin) and who you are chatting as (My alias) at the top.',
+      'On Circle, press Ask who is in their life. Your Kin lists the people closest to her: family, friends, exes, coworkers.',
+      'Tap a person to see and edit them. Pinned facts keep the daily updates from drifting.',
+      'Every evening the app asks about each person and writes a diary entry. It only checks if you have chatted enough since the last time (see Settings).',
+      'Check now runs it straight away. Add entry lets you write your own diary line.',
+    ],
+    tips: [
+      'Pin facts like "older sister, nurse in Denver, calls on Sundays" so she stays consistent.',
+      'Use "Going on right now" to start a storyline: a feud, a move, a wedding.',
+      'Use Share news to pass an entry to your Kin so she can bring it up.',
+      'People and aliases flow to Random Events, Secrets, Relationships and Intimacy Tracker through Copy everything or sync.',
+      'Keep the message threshold low if you chat rarely, high if you want fewer updates.',
+    ] });
+
   function setBusy(b) { busy = b; ['checkNow', 'setup'].forEach((id) => { $(id).disabled = b || !kinId; }); }
 
   function renderGate() {
     const t = Number(settings.threshold);
-    if (!circle.people.length) { $('gateText').textContent = 'No circle yet. Ask the Kin who is in their life to start.'; $('gateDot').className = 'dot warn'; return; }
+    if (!circle.people.length) { $('gateText').textContent = 'No circle yet. Ask the Kin who is in their life to start.'; $('gateDot').className = 'dot warn'; gatePill = ['wait', 'No circle yet']; chrome.setStatus(...gatePill); return; }
     const last = state.last_check ? `Last check ${fmt(state.last_check, true)}` : 'No check yet';
     const gate = state.last_count != null ? ` · ${state.last_count} messages counted at the last look (needs ${t})` : ` · needs ${t} messages`;
     $('gateText').textContent = `${last}${gate} · next check this evening`;
-    $('gateDot').className = 'dot ' + (state.last_count == null || state.last_count >= t ? 'good' : 'warn');
+    const enough = state.last_count == null || state.last_count >= t;
+    $('gateDot').className = 'dot ' + (enough ? 'good' : 'warn');
+    gatePill = enough ? ['ok', 'Checks every evening'] : ['wait', 'Waiting for more chat'];
+    chrome.setStatus(...gatePill);
   }
 
   function closenessText(p) {
@@ -135,12 +173,11 @@ import * as SP from './lib/syncpanel.js';
     if (!list.length && initKins.sig) return;
     if (initKins.sig && sigOf(list) === initKins.sig) return;
     initKins.sig = sigOf(list);
-    attached = list;
-    const sel = $('kin'); sel.textContent = '';
-    list.forEach((k) => { const o = el('option', null, k.name); o.value = k.id; sel.appendChild(o); });
+    attached = CH.sortKins(list);
     const current = msg && typeof msg.current === 'string' ? msg.current : '';
-    kinId = (list.find((k) => k.id === kinId) || list.find((k) => k.id === current) || list[0] || {}).id || '';
-    sel.value = kinId;
+    kinId = (attached.find((k) => k.id === kinId) || attached.find((k) => k.id === current) || attached[0] || {}).id || '';
+    chrome.setKins(attached, kinId);
+    loadAliasPick();
     if (!list.length) { $('gateText').textContent = 'No Kin is attached yet. Open this app’s settings → Kins to add one.'; return; }
     await load();
   }
@@ -203,7 +240,6 @@ import * as SP from './lib/syncpanel.js';
   $('txCopy').addEventListener('click', txCopy);
   $('txPaste').addEventListener('click', txPaste);
   T.listenForPaste(txImport);
-  $('kin').addEventListener('change', (e) => { kinId = e.target.value; selectedId = ''; load(); });
   $('setup').addEventListener('click', () => runAction('setup_circle', 'Asking the Kin who is in their life… this can take a few seconds.'));
   $('checkNow').addEventListener('click', () => runAction('check_now', 'Asking what has changed…'));
   $('savePerson').addEventListener('click', async () => {

@@ -5,6 +5,7 @@ import { records, norm, isNothing, clampScore } from './src/parse.js';
 import { putAsync, listAsync, keyFrom } from './src/sync.js';
 import { buildPayload, buildInbox, KIND } from './src/hub.js';
 import { normalizeSharing } from './screen/lib/sharing.js';
+import { readAliasFile } from './screen/lib/aliases.js';
 
 const MAX_PEOPLE = 10;
 const MAX_DIARY = 400;
@@ -57,18 +58,29 @@ async function shareNames(kinId, circle) { // so Kins Go Places can tag people
 }
 
 // ---------- setup ----------
+// Who the user is chatting as right now (the alias picked under "My alias"), as a sentence for the Kin.
+async function chattingAs() {
+  try {
+    const id = (await getJSON('my-alias.json', null))?.id;
+    const a = (readAliasFile(await getJSON('aliases.json', null)) || []).find((x) => x.id === id && !x.deleted);
+    return a ? `The person you chat with is ${a.name}${a.fullName && a.fullName !== a.name ? ` (called ${a.fullName} in Kindroid)` : ''}.` : '';
+  } catch { return ''; }
+}
+
 async function setupCircle(kin) {
   const { circle } = await loadAll(kin.id);
   const need = MAX_PEOPLE - circle.people.length;
   if (need <= 0) return `${kin.name || 'The Kin'} already has ${MAX_PEOPLE} people in their circle.`;
   const existing = circle.people.map((p) => p.name);
+  const me = await chattingAs();
   const question = [
+    me,
     `List the ${need} people closest to you emotionally${existing.length ? `, other than ${existing.join(', ')}` : ''}, not counting the person you chat with.`,
     'They can be family, friends, a partner, exes, coworkers, other AI friends, or pets: people from your backstory or memories, people you have mentioned, or people you invent now who fit your life.',
     'Reply as one line. Separate people with " ;; " and write each as:',
     'NAME | relationship in a few words | one sentence about you and them | anything going on with them right now in one short sentence, or none',
     'No intro, no numbering.',
-  ].join(' ');
+  ].filter(Boolean).join(' ');
   const answer = await ask(question, kin.id);
   const known = new Set(circle.people.map((p) => norm(p.name)));
   let added = 0;
@@ -127,12 +139,14 @@ async function dailyCheck(kin, { force } = {}) {
       p.issue && `Going on: ${p.issue} (${p.issue_status}).`, recent && `Lately: ${recent}`].filter(Boolean).join(' ');
   }).join(' || ');
 
+  const me = await chattingAs();
   const question = [
+    me,
     `It is ${today()}. Your own life has gone on since ${since}. Here is what you have said about some people close to you: ${about}`,
     'For each of them, what has happened with them or between you since then? Small everyday things count. Keep to the fixed facts.',
     'Reply as one line. Separate people with " ;; " and write each as:',
     'NAME | what happened, 1 or 2 sentences, or nothing new | what is going on with them now in one short sentence, or none | open, simmering, resolved or none | how close you feel to them now, 1 to 10',
-  ].join(' ');
+  ].filter(Boolean).join(' ');
   const answer = await ask(question, kin.id);
 
   const at = new Date().toISOString();

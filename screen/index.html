@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Other Life of a Kin</title>
+<link rel="stylesheet" href="chrome.css">
 <link rel="stylesheet" href="style.css">
 <style>
   .person { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
@@ -15,12 +16,9 @@
 </style>
 </head>
 <body>
+<header class="top" id="chrome"></header>
 <main>
-  <header class="bar">
-    <h1>The Other Life of a Kin</h1>
-    <select id="kin" class="kin" aria-label="Kin"></select>
-  </header>
-
+<div data-pane="circle">
   <div class="status"><span class="dot" id="gateDot"></span><span id="gateText" class="grow">Loading…</span><button id="checkNow">Check now</button></div>
 
   <div class="two-col" style="margin-top:6px">
@@ -50,9 +48,11 @@
     </section>
   </div>
 
-  <details style="margin-top:18px">
-    <summary class="muted">Copy and paste between your Kin apps</summary>
-    <div class="card stack" style="margin-top:8px">
+  <div class="status" id="status"><span class="dot" id="statusDot"></span><span id="statusText"></span></div>
+</div>
+<div data-pane="people" hidden>
+  <div class="card stack">
+      <h2 style="margin:0">Copy and paste between your Kin apps</h2>
       <div class="muted">One tap copies every person in every Kin's circle (all their details) and your aliases. Press Paste here, or in Random Events or Secrets, Secrets, to bring it in. Diary entries are not included.</div>
       <div id="txBox" class="stack">
       <div class="row"><button id="txCopy" class="primary">Copy everything</button><button id="txPaste">Paste</button></div>
@@ -61,19 +61,19 @@
       </div>
       <div class="muted hidden" id="txSyncNote">Sync is on, so aliases and people come in from your other apps by themselves. Press Sync now below to fetch the latest.</div>
     </div>
-  </details>
   <div id="syncHost" class="stack" style="margin-top:12px"></div>
 
-  <details style="margin-top:12px">
-    <summary class="muted">Settings</summary>
-    <div class="card stack" style="margin-top:8px">
+</div>
+<div data-pane="settings" hidden>
+  <div class="card stack">
+      <h2 style="margin:0">Settings</h2>
       <label class="inline">Messages needed before a daily check <input id="threshold" type="number" min="0" max="500" style="width:90px"></label>
       <label class="inline">People asked about per check <input id="focus" type="number" min="1" max="10" style="width:90px"></label>
       <div class="muted">The check runs every evening. It is skipped when you have exchanged fewer messages than this with the Kin since the last one.</div>
       <div><button id="saveSettings">Save settings</button></div>
-    </div>
-  </details>
-  <div class="status" id="status"><span class="dot" id="statusDot"></span><span id="statusText"></span></div>
+  </div>
+</div>
+<div data-pane="how" id="howHost" hidden></div>
 </main>
 <script src="bridge.js"></script>
 <script type="module" src="app.js"></script>
