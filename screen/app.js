@@ -1,5 +1,6 @@
 import * as A from './lib/aliases.js';
 import * as T from './lib/transfer.js';
+import * as SP from './lib/syncpanel.js';
 
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -237,7 +238,22 @@ import * as T from './lib/transfer.js';
     renderGate();
   });
 
+  // Sync between apps (the sync server): the card, the sharing boxes, and applying what other apps sent.
+  const panel = SP.makePanel({
+    onChange: (on) => { const b = $('txBox'), n = $('txSyncNote'); if (b) b.classList.toggle('hidden', !!on); if (n) n.classList.toggle('hidden', !on); },
+    read: (f, fb) => Kin.readJSON(f, fb).catch(() => fb), write: (f, v) => Kin.writeJSON(f, v).catch(() => {}),
+    kins: () => attached, kinId: () => kinId, toast: (t) => txStatus(t, 'good'),
+    runAction: (n) => Kin.action(n, {}).catch(() => ({ ok: false })), importText: (t) => txImport(t),
+    replacedBy: async (inc) => {
+      const base = {};
+      for (const k of attached) base[k.id] = { people: ((await Kin.readJSON(`circle/${k.id}.json`, { people: [] }).catch(() => ({ people: [] }))).people) || [] };
+      return SP.replacedBy(base, inc);
+    },
+  });
+  const drawSync = () => SP.drawPanel(panel, $('syncHost'));
+  const startSync = async () => { await SP.loadPanel(panel); drawSync(); if (panel.key && (await SP.applyInbox(panel))) drawSync(); };
+
   setStatus('');
   Kin.onKins(initKins);
-  Kin.kins().then(initKins);
+  Kin.kins().then(initKins).then(startSync);
 })();

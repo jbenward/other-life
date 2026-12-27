@@ -24,4 +24,6 @@ check('cursor rotates', file('state/kin_ava.json').cursor === 3);
 check('names shared for Kins Go Places', file('shared/kin-people/kin_ava.json').people.length === 10);
 end = run({ trigger: 'action', action: 'my_people', input: { name: 'Maya' }, kin: 'kin_ava' });
 check('my_people finds Maya', end[1].startsWith('Maya'));
+end = run({ trigger: 'action', action: 'sync_now', input: {} });
+check('sync without a key says so and does not fail', end[0] === 'end' && end[1] !== '--failed' && /sync key/.test(end[1]));
 process.exit(failures ? 1 : 0);
