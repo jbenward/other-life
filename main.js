@@ -2,6 +2,9 @@
 // once a day, but only when the person has actually been talking with the Kin.
 import { readInput, resolveKin, kins, ask, tell, chat, lineTime, getJSON, putJSON, end, fail, newId } from './src/kin.js';
 import { records, norm, isNothing, clampScore } from './src/parse.js';
+import { putAsync, listAsync, keyFrom } from './src/sync.js';
+import { buildPayload, buildInbox, KIND } from './src/hub.js';
+import { normalizeSharing } from './screen/lib/sharing.js';
 
 const MAX_PEOPLE = 10;
 const MAX_DIARY = 400;
@@ -191,14 +194,40 @@ async function shareNews(kin, entryId) {
   return 'The Kin will bring it up soon.';
 }
 
+// Shares aliases and each Kin's people through the sync server and takes in the other apps' (the screen applies them).
+// Never throws.
+const APP = 'other-life';
+async function syncHub() {
+  try {
+    const key = keyFrom(await getJSON('sync/key.json', null));
+    if (!key) return 'Sync is off: make or paste a sync key on the screen first.';
+    const sharing = normalizeSharing(await getJSON('sharing.json', null));
+    const list = await kins();
+    const first = list[0]?.id || '-';
+    const circles = {};
+    for (const k of list) {
+      const c = await getJSON(P.circle(k.id), { people: [] });
+      circles[k.id] = { kinName: k.name, people: Array.isArray(c?.people) ? c.people : [] };
+    }
+    await putAsync(key, APP, first, KIND, APP, buildPayload({ app: APP, aliases: await getJSON('aliases.json', null), circles, sharing }));
+    const items = await listAsync(key, APP, first, KIND);
+    await putJSON('sync/inbox.json', buildInbox({ app: APP, items, sharing }));
+    await putJSON('sync/last.json', { at: new Date().toISOString(), note: items.some((i) => i.id !== APP) ? 'other apps found' : 'no other app has shared yet' });
+    return 'Synced.';
+  } catch (e) { return `Sync did not work: ${String(e.message || e).slice(0, 120)}`; }
+}
+
 async function main() {
   const input = await readInput();
+  process.env.KIN_SYNC_SRC = input.trigger === 'action' ? 'user' : 'auto';
   if (input.trigger === 'schedule' || input.trigger === 'wake') {
+    await syncHub();
     const out = [];
     for (const k of await kins()) out.push(await dailyCheck(k).catch((e) => `${k.name}: ${e.message}`));
     return end(out.join(' ') || 'No Kins attached.');
   }
   if (input.trigger !== 'action') return end('Nothing to do.');
+  if (input.action === 'sync_now') return end(await syncHub());
   const a = input.input || {};
   const kin = await resolveKin({ kin_id: a.kin_id, kin: input.kin });
   switch (input.action) {

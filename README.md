@@ -10,6 +10,7 @@
 
 ## Features
 
+- **Sync between your apps (optional)**: make a sync key in the app (or paste the one from another app) and your characters (aliases) and the people in your Kins' lives follow you between your Kin apps through the sync server, kin-sync.kinapps-sync.workers.dev. It is scrambled with your key before it leaves, so the server can't read it, and it keeps items 7 days. Set it for all Kins, or override one Kin. The server only counts, anonymously, how many people and Kins use these apps, how often, which app version, and whether a sync failed. Off until you make a key. If every copy of the key is lost it can't be recovered; make a new one.
 - **Circle of 10**: each person or pet has a card with relationship, a line about them, and what's going on.
 - **Diary**: dated entries, rotating through the circle so nobody is forgotten. The Kin is told its own news for the next day so it stays consistent.
 - **Activity gate**: no chat, no updates, and no wasted runs. The message threshold is in Settings.
