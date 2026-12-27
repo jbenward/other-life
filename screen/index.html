@@ -54,12 +54,15 @@
     <summary class="muted">Copy and paste between your Kin apps</summary>
     <div class="card stack" style="margin-top:8px">
       <div class="muted">One tap copies every person in every Kin's circle (all their details) and your aliases. Press Paste here, or in Random Events or Secrets, Secrets, to bring it in. Diary entries are not included.</div>
+      <div id="txBox" class="stack">
       <div class="row"><button id="txCopy" class="primary">Copy everything</button><button id="txPaste">Paste</button></div>
       <div id="pasteBox" class="hidden stack"><div class="muted" id="pasteHint"></div><textarea id="pasteTarget" rows="2" placeholder="Paste here"></textarea></div>
       <div class="muted" id="txInfo">On a computer, Ctrl+V anywhere on this screen also pastes.</div>
-      <div id="syncHost" class="stack"></div>
+      </div>
+      <div class="muted hidden" id="txSyncNote">Sync is on, so aliases and people come in from your other apps by themselves. Press Sync now below to fetch the latest.</div>
     </div>
   </details>
+  <div id="syncHost" class="stack" style="margin-top:12px"></div>
 
   <details style="margin-top:12px">
     <summary class="muted">Settings</summary>
