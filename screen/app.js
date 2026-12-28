@@ -30,10 +30,11 @@ import * as SP from './lib/syncpanel.js';
   let myAlias = '';
   const chrome = CH.mountChrome({
     host: $('chrome'), title: 'The Other Life of a Kin', tab: 'circle',
-    tabs: [['circle', 'Circle'], ['people', 'People & sync'], ['aliases', 'Aliases'], ['settings', 'Settings'], ['how', 'How to use']],
+    tabs: [['circle', 'Circle'], ['aliases', 'Aliases'], ['settings', 'Settings'], ['how', 'How to use']],
+    onLog: (t) => panel.logger.add(t),
     onKin: (id) => { kinId = id; selectedId = ''; drawAliasPick(); load(); },
     onAlias: async (id) => { myAlias = id; try { await Kin.writeJSON(CH.MY_ALIAS_FILE, { id }); setStatus('Saved. The daily check will know who you are chatting as.', 'good'); } catch { setStatus('Could not save.', 'bad'); } },
-    onTab: (t) => { CH.showPane(t); if (t === 'people') drawSync(); if (t === 'aliases') drawAliasGrid(); },
+    onTab: (t) => { CH.showPane(t); if (t === 'settings') drawSync(); if (t === 'aliases') drawAliasGrid(); },
   });
   let aliases = [];
   function drawAliasPick() { myAlias = chrome.setAliases(aliases, myAlias, kinId); }
@@ -284,11 +285,14 @@ import * as SP from './lib/syncpanel.js';
     diary.entries.push({ id: newId(), person_id: selectedId, at: new Date().toISOString(), text, by: 'you' });
     $('newEntry').value = ''; await saveDiary('Entry added.'); renderDetail();
   });
-  $('saveSettings').addEventListener('click', async () => {
+  // Settings save as soon as a box is changed (the number once you leave the box).
+  const saveSettings = async () => {
     settings = { threshold: Math.max(0, Number($('threshold').value) || 0), focus: Math.min(10, Math.max(1, Number($('focus').value) || 3)) };
     try { await Kin.writeJSON(P.settings, settings); setStatus('Settings saved.', 'good'); } catch { setStatus('Could not save settings.', 'bad'); }
     renderGate();
-  });
+  };
+  $('threshold').addEventListener('change', saveSettings);
+  $('focus').addEventListener('change', saveSettings);
 
   // Sync between apps (the sync server): the card, the sharing boxes, and applying what other apps sent.
   const panel = SP.makePanel({

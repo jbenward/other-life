@@ -50,7 +50,14 @@
 
   <div class="status" id="status"><span class="dot" id="statusDot"></span><span id="statusText"></span></div>
 </div>
-<div data-pane="people" hidden>
+<div data-pane="aliases" hidden><div id="aliasGrid"></div></div>
+<div data-pane="settings" hidden>
+  <div class="card stack">
+      <h2 style="margin:0">Settings</h2>
+      <label class="inline">Messages needed before a daily check <input id="threshold" type="number" min="0" max="500" style="width:90px"></label>
+      <label class="inline">People asked about per check <input id="focus" type="number" min="1" max="10" style="width:90px"></label>
+      <div class="muted">The check runs every evening. It is skipped when you have exchanged fewer messages than this with the Kin since the last one. Changes save as you make them.</div>
+  </div>
   <div class="card stack">
       <h2 style="margin:0">Copy and paste between your Kin apps</h2>
       <div class="muted">One tap copies every person in every Kin's circle (all their details) and your aliases. Press Paste here, or in Random Events or Secrets, Secrets, to bring it in. Diary entries are not included.</div>
@@ -62,17 +69,6 @@
       <div class="muted hidden" id="txSyncNote">Sync is on, so aliases and people come in from your other apps by themselves. Press Sync now below to fetch the latest.</div>
     </div>
   <div id="syncHost" class="stack" style="margin-top:12px"></div>
-
-</div>
-<div data-pane="aliases" hidden><div id="aliasGrid"></div></div>
-<div data-pane="settings" hidden>
-  <div class="card stack">
-      <h2 style="margin:0">Settings</h2>
-      <label class="inline">Messages needed before a daily check <input id="threshold" type="number" min="0" max="500" style="width:90px"></label>
-      <label class="inline">People asked about per check <input id="focus" type="number" min="1" max="10" style="width:90px"></label>
-      <div class="muted">The check runs every evening. It is skipped when you have exchanged fewer messages than this with the Kin since the last one.</div>
-      <div><button id="saveSettings">Save settings</button></div>
-  </div>
 </div>
 <div data-pane="how" id="howHost" hidden></div>
 </main>
