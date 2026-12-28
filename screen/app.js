@@ -296,6 +296,7 @@ import * as SP from './lib/syncpanel.js';
 
   // Sync between apps (the sync server): the card, the sharing boxes, and applying what other apps sent.
   const panel = SP.makePanel({
+  syncWhat: 'your characters (aliases), which of your Kins know each one, the people in your Kins\' lives, and who each person is to her (one label like Parent or Colleague)',
     onChange: (on) => { const b = $('txBox'), n = $('txSyncNote'); if (b) b.classList.toggle('hidden', !!on); if (n) n.classList.toggle('hidden', !on); },
     read: (f, fb) => Kin.readJSON(f, fb).catch(() => fb), write: (f, v) => Kin.writeJSON(f, v).catch(() => {}),
     kins: () => attached, kinId: () => kinId, toast: (t) => txStatus(t, 'good'),
