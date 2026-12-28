@@ -1,4 +1,5 @@
 import * as A from './lib/aliases.js';
+import * as AT from './lib/aliastab.js';
 import * as CH from './lib/chrome.js';
 import * as T from './lib/transfer.js';
 import * as SP from './lib/syncpanel.js';
@@ -29,19 +30,33 @@ import * as SP from './lib/syncpanel.js';
   let myAlias = '';
   const chrome = CH.mountChrome({
     host: $('chrome'), title: 'The Other Life of a Kin', tab: 'circle',
-    tabs: [['circle', 'Circle'], ['people', 'People & sync'], ['settings', 'Settings'], ['how', 'How to use']],
-    onKin: (id) => { kinId = id; selectedId = ''; load(); },
+    tabs: [['circle', 'Circle'], ['people', 'People & sync'], ['aliases', 'Aliases'], ['settings', 'Settings'], ['how', 'How to use']],
+    onKin: (id) => { kinId = id; selectedId = ''; drawAliasPick(); load(); },
     onAlias: async (id) => { myAlias = id; try { await Kin.writeJSON(CH.MY_ALIAS_FILE, { id }); setStatus('Saved. The daily check will know who you are chatting as.', 'good'); } catch { setStatus('Could not save.', 'bad'); } },
-    onTab: (t) => { CH.showPane(t); if (t === 'people') drawSync(); },
+    onTab: (t) => { CH.showPane(t); if (t === 'people') drawSync(); if (t === 'aliases') drawAliasGrid(); },
   });
+  let aliases = [];
+  function drawAliasPick() { myAlias = chrome.setAliases(aliases, myAlias, kinId); }
   async function loadAliasPick() {
-    const list = A.readAliasFile(await Kin.readJSON('aliases.json', null).catch(() => null));
+    aliases = A.readAliasFile(await Kin.readJSON('aliases.json', null).catch(() => null));
     try { myAlias = (await Kin.readJSON(CH.MY_ALIAS_FILE, null))?.id || myAlias; } catch { /* keep */ }
-    myAlias = chrome.setAliases(list, myAlias);
+    drawAliasPick();
+    drawAliasGrid();
   }
+  // The grid of aliases against Kins, shared by every Kin app: which Kin knows which alias.
+  const aliasCtx = {
+    get aliases() { return aliases; },
+    get kins() { return attached; },
+    toast: (m) => setStatus(m, 'warn'),
+    rerender: () => drawAliasGrid(),
+    save: async (list) => { aliases = list; await Kin.writeJSON('aliases.json', A.aliasFile(list)); drawAliasPick(); },
+  };
+  function drawAliasGrid() { $('aliasGrid').innerHTML = AT.aliasTabHtml({ aliases, kins: attached, kinId }); }
+  $('aliasGrid').addEventListener('click', (e) => AT.aliasTabEvent(e, aliasCtx));
+  $('aliasGrid').addEventListener('change', (e) => AT.aliasTabEvent(e, aliasCtx));
   $('howHost').innerHTML = CH.howToHtml({ app: 'other-life', name: 'The Other Life of a Kin',
     basics: [
-      'Pick your Kin (Working Kin) and who you are chatting as (My alias) at the top.',
+      'Pick your Kin (Working Kin) and who you are chatting as (My alias) at the top. The Aliases tab says which Kins know which alias.',
       'On Circle, press Ask who is in their life. Your Kin lists the people closest to her: family, friends, exes, coworkers.',
       'Tap a person to see and edit them. Pinned facts keep the daily updates from drifting.',
       'Every evening the app asks about each person and writes a diary entry. It only checks if you have chatted enough since the last time (see Settings).',
@@ -230,6 +245,7 @@ import * as SP from './lib/syncpanel.js';
       const before = new Map(have.map((a) => [a.id, JSON.stringify(a)]));
       const changed = A.liveAliases(merged.aliases).filter((a) => before.get(a.id) !== JSON.stringify(a)).length;
       if (!A.sameAliases(have, merged.aliases)) await Kin.writeJSON(ALIASES, A.aliasFile(merged.aliases));
+      await loadAliasPick();
       $('pasteBox').classList.add('hidden'); $('pasteTarget').value = '';
       txStatus(T.describeImport({ aliasCount: changed, added, updated, skippedKins: skipped }), 'good');
     } catch { txStatus('Could not save everything. Try again.', 'bad'); }
