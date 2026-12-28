@@ -5,7 +5,7 @@ import { records, norm, isNothing, clampScore } from './src/parse.js';
 import { putAsync, listAsync, keyFrom } from './src/sync.js';
 import { buildPayload, buildInbox, KIND } from './src/hub.js';
 import { normalizeSharing } from './screen/lib/sharing.js';
-import { readAliasFile } from './screen/lib/aliases.js';
+import { readAliasFile, activeAliasFor } from './screen/lib/aliases.js';
 
 const MAX_PEOPLE = 10;
 const MAX_DIARY = 400;
@@ -59,10 +59,12 @@ async function shareNames(kinId, circle) { // so Kins Go Places can tag people
 
 // ---------- setup ----------
 // Who the user is chatting as right now (the alias picked under "My alias"), as a sentence for the Kin.
-async function chattingAs() {
+async function chattingAs(kinId) {
   try {
-    const id = (await getJSON('my-alias.json', null))?.id;
-    const a = (readAliasFile(await getJSON('aliases.json', null)) || []).find((x) => x.id === id && !x.deleted);
+    const all = readAliasFile(await getJSON('aliases.json', null)) || [];
+    // The alias picked under "My alias" if this Kin knows it (see the Aliases tab), otherwise her first one A to Z.
+    const id = activeAliasFor(all, kinId, (await getJSON('my-alias.json', null))?.id);
+    const a = all.find((x) => x.id === id && !x.deleted);
     return a ? `The person you chat with is ${a.name}${a.fullName && a.fullName !== a.name ? ` (called ${a.fullName} in Kindroid)` : ''}.` : '';
   } catch { return ''; }
 }
@@ -72,7 +74,7 @@ async function setupCircle(kin) {
   const need = MAX_PEOPLE - circle.people.length;
   if (need <= 0) return `${kin.name || 'The Kin'} already has ${MAX_PEOPLE} people in their circle.`;
   const existing = circle.people.map((p) => p.name);
-  const me = await chattingAs();
+  const me = await chattingAs(kin.id);
   const question = [
     me,
     `List the ${need} people closest to you emotionally${existing.length ? `, other than ${existing.join(', ')}` : ''}, not counting the person you chat with.`,
@@ -139,7 +141,7 @@ async function dailyCheck(kin, { force } = {}) {
       p.issue && `Going on: ${p.issue} (${p.issue_status}).`, recent && `Lately: ${recent}`].filter(Boolean).join(' ');
   }).join(' || ');
 
-  const me = await chattingAs();
+  const me = await chattingAs(kin.id);
   const question = [
     me,
     `It is ${today()}. Your own life has gone on since ${since}. Here is what you have said about some people close to you: ${about}`,
