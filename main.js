@@ -235,10 +235,21 @@ async function main() {
   const input = await readInput();
   process.env.KIN_SYNC_SRC = input.trigger === 'action' ? 'user' : 'auto';
   if (input.trigger === 'schedule' || input.trigger === 'wake') {
-    await syncHub();
+    const started = Date.now();
+    if (input.trigger === 'schedule') await syncHub();
+    // About 30 Kins can take longer than one run: oldest-checked first, stop before the 30 minute limit, and a wake
+    // a couple of minutes later carries on with the Kins not yet done (those done in the last 12 hours are skipped).
+    const all = [];
+    for (const k of await kins()) all.push({ k, at: Date.parse((await getJSON(P.state(k.id), null).catch(() => null))?.last_gate_at || '') || 0 });
+    const todo = all.filter((x) => Date.now() - x.at > Number(process.env.OTHER_LIFE_REDO_HOURS ?? 12) * 3600000).sort((a, b) => a.at - b.at);
     const out = [];
-    for (const k of await kins()) out.push(await dailyCheck(k).catch((e) => `${k.name}: ${e.message}`));
-    return end(out.join(' ') || 'No Kins attached.');
+    let left = 0;
+    for (const { k } of todo) {
+      if (Date.now() - started > 25 * 60000) { left += 1; continue; }
+      out.push(await dailyCheck(k).catch((e) => `${k.name}: ${e.message}`));
+    }
+    if (left) out.push(`${left} Kin${left === 1 ? '' : 's'} left, carrying on in a couple of minutes.`);
+    return end(out.join(' ') || (all.length ? 'Every Kin is already done.' : 'No Kins attached.'), left ? { next: new Date(Date.now() + 2 * 60000).toISOString() } : {});
   }
   if (input.trigger !== 'action') return end('Nothing to do.');
   if (input.action === 'sync_now') return end(await syncHub());
