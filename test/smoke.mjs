@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = mkdtempSync(join(tmpdir(), 'kin-smoke-'));
-const base = { ...process.env, FAKE_ROOT: root, KIN_BIN: join(here, 'fake-kin.mjs') };
+const base = { ...process.env, OTHER_LIFE_REDO_HOURS: '0', FAKE_ROOT: root, KIN_BIN: join(here, 'fake-kin.mjs') };
 const lastCall = () => JSON.parse(readFileSync(join(root, 'calls.log'), 'utf8').trim().split('\n').pop());
 const run = (input, chat = 30) => { execFileSync('node', [join(here, '..', 'main.js')], { input: JSON.stringify(input), env: { ...base, FAKE_CHAT: String(chat) } }); return lastCall(); };
 const file = (p) => JSON.parse(readFileSync(join(root, 'files', p), 'utf8'));
