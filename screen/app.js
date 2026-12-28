@@ -101,6 +101,7 @@ import * as SP from './lib/syncpanel.js';
     circle.people.forEach((p) => {
       const card = el('div', 'card person' + (p.id === selectedId ? ' sel' : ''));
       const left = el('div'); left.appendChild(el('b', null, p.name)); left.appendChild(el('span', 'muted', p.relation || ''));
+      if (T.personTag(p)) left.appendChild(el('div', 'muted small', T.personTag(p))); // from Intimacy Tracker: who they are to her, and how she feels if shared
       card.appendChild(left);
       if (p.issue && (p.issue_status === 'open' || p.issue_status === 'simmering')) card.appendChild(el('span', 'badge b-warn', p.issue_status));
       card.addEventListener('click', () => { selectedId = p.id; renderRoster(); renderDetail(); });

@@ -1,6 +1,12 @@
 # Changelog
 
 
+
+## 0.6.2
+
+- Labels show under each person's name in the circle, next to the free-text Relationship you already have (which is not replaced).
+- A label (relation, and feeling when shared) arriving on a person you already have is taken; nothing else about them changes.
+
 ## 0.6.1
 
 - People can carry two short labels, sent as plain text by Intimacy Tracker: who they are to the Kin (relation) and, only when its private-details box is ticked, how she feels. This app keeps them with the person when syncing and pasting so they are not lost; it does not show them yet.
