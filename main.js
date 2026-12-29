@@ -1,19 +1,15 @@
 // The Other Life of a Kin: the Kin's own circle of people, with a diary that grows
 // once a day, but only when the person has actually been talking with the Kin.
-import { readInput, resolveKin, kins, ask, tell, chat, lineTime, getJSON, putJSON, end, fail, newId } from './src/kin.js';
+import { readInput, resolveKin, kins, ask, tell, chat, lineTime, getJSON, putJSON, end, fail, newId, log } from './src/kin.js';
 import { records, norm, isNothing, clampScore } from './src/parse.js';
-import { putAsync, listAsync, keyFrom, setSyncLogger } from './src/sync.js';
+import { putAsync, listAsync, keyFrom } from './src/sync.js';
 import { buildPayload, buildInbox, KIND } from './src/hub.js';
 import { normalizeSharing } from './screen/lib/sharing.js';
+import { logArchive } from './src/runlog.js';
 import { settleAsync, dropGone, runArchiveAsync, localIdsAsync } from './src/gone.js';
 import { SPEC as ARCHIVE_SPEC } from './src/archive-spec.js';
 import { kin as kinCall } from './src/kin.js';
 import { readAliasFile, activeAliasFor } from './screen/lib/aliases.js';
-
-import { addLine, LOG_FILE } from './screen/lib/synclog.js';
-// Every call to the sync server leaves one line in sync/log.json (the screen shows it under Settings). Never more than 50 lines.
-let logChain = Promise.resolve();
-setSyncLogger((text) => { logChain = logChain.then(async () => { try { await putJSON(LOG_FILE, addLine(await getJSON(LOG_FILE, null), text)); } catch { /* the log is a courtesy */ } }); return logChain; });
 
 const MAX_PEOPLE = 10;
 const MAX_DIARY = 400;
@@ -225,7 +221,7 @@ const ARCHIVE_STORE = { read: getJSON, write: putJSON, rm: (p) => kinCall(['file
 async function syncHub() {
   try {
     const key = keyFrom(await getJSON('sync/key.json', null));
-    if (!key) return 'Sync is off: make or paste a sync key on the screen first.';
+    if (!key) { log('Sync is off (no sync key).'); return 'Sync is off: make or paste a sync key on the screen first.'; }
     const sharing = normalizeSharing(await getJSON('sharing.json', null));
     const list = await kins();
     const first = list[0]?.id || '-';
@@ -238,17 +234,20 @@ async function syncHub() {
     const items = await listAsync(key, APP, first, KIND);
     const st = await settleAsync({ read: getJSON, write: putJSON, app: APP, own: list.map((x) => x.id), items, circles, localIds: await localIdsAsync(ARCHIVE_STORE, ARCHIVE_SPEC) });
     const moved = await runArchiveAsync({ store: ARCHIVE_STORE, spec: ARCHIVE_SPEC, gone: st.gone, restore: st.restoreIds, kinNames: st.kinNames });
+    logArchive(st, moved);
     if (moved.problems.length) await putJSON('sync/archive-problems.json', { at: new Date().toISOString(), problems: moved.problems });
     await putAsync(key, APP, first, KIND, APP, buildPayload({ app: APP, aliases: await getJSON('aliases.json', null), circles: st.circles, kins: list, sharing }));
     await putJSON('sync/inbox.json', dropGone(buildInbox({ app: APP, items, sharing }), st.gone));
     await putJSON('sync/last.json', { at: new Date().toISOString(), note: items.some((i) => i.id !== APP) ? 'other apps found' : 'no other app has shared yet' });
+    log('Synced people and aliases with the server.');
     return 'Synced.';
-  } catch (e) { return `Sync did not work: ${String(e.message || e).slice(0, 120)}`; }
+  } catch (e) { log(`Sync did not work: ${String(e.message || e).slice(0, 100)}`, { bad: true }); return `Sync did not work: ${String(e.message || e).slice(0, 120)}`; }
 }
 
 async function main() {
   const input = await readInput();
   process.env.KIN_SYNC_SRC = input.trigger === 'action' ? 'user' : 'auto';
+  log(`Run started: ${input.trigger === 'action' ? `action ${input.action || '?'} (from the screen or a Kin)` : input.trigger || 'unknown trigger'}`, { kin: input.trigger === 'action' ? input.kin || input.input?.kin_id || '' : '' });
   if (input.trigger === 'schedule' || input.trigger === 'wake') {
     const started = Date.now();
     if (input.trigger === 'schedule') await syncHub();
@@ -261,8 +260,11 @@ async function main() {
     let left = 0;
     for (const { k } of todo) {
       if (Date.now() - started > 25 * 60000) { left += 1; continue; }
-      out.push(await dailyCheck(k).catch((e) => `${k.name}: ${e.message}`));
+      const said = await dailyCheck(k).catch((e) => { log(`Failed: ${String(e.message || e).slice(0, 100)}`, { kin: k.id, bad: true }); return `${k.name}: ${e.message}`; });
+      out.push(said);
+      log(`Daily check: ${String(said).replace(/^[^:]*: /, '').slice(0, 100)}`, { kin: k.id });
     }
+    if (left) log(`Out of time: ${left} Kin${left === 1 ? '' : 's'} left, carrying on in a couple of minutes.`);
     if (left) out.push(`${left} Kin${left === 1 ? '' : 's'} left, carrying on in a couple of minutes.`);
     return end(out.join(' ') || (all.length ? 'Every Kin is already done.' : 'No Kins attached.'), left ? { next: new Date(Date.now() + 2 * 60000).toISOString() } : {});
   }
@@ -279,4 +281,4 @@ async function main() {
   }
 }
 
-main().catch((err) => fail(err.message || String(err)));
+main().catch((err) => { log(`Run failed: ${String(err.message || err).slice(0, 100)}`, { bad: true }); return fail(err.message || String(err)); });
