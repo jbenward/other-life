@@ -5,6 +5,7 @@ import { records, norm, isNothing, clampScore } from './src/parse.js';
 import { putAsync, listAsync, keyFrom, setSyncLogger } from './src/sync.js';
 import { buildPayload, buildInbox, KIND } from './src/hub.js';
 import { normalizeSharing } from './screen/lib/sharing.js';
+import { settleAsync, dropGone } from './src/gone.js';
 import { readAliasFile, activeAliasFor } from './screen/lib/aliases.js';
 
 import { addLine, LOG_FILE } from './screen/lib/synclog.js';
@@ -230,9 +231,11 @@ async function syncHub() {
       const c = await getJSON(P.circle(k.id), { people: [] });
       circles[k.id] = { kinName: k.name, people: Array.isArray(c?.people) ? c.people : [] };
     }
-    await putAsync(key, APP, first, KIND, APP, buildPayload({ app: APP, aliases: await getJSON('aliases.json', null), circles, sharing }));
+    // Deleted Kins: what other apps still hold for her is dropped here (see src/gone.js for how she is told from an unticked Kin).
     const items = await listAsync(key, APP, first, KIND);
-    await putJSON('sync/inbox.json', buildInbox({ app: APP, items, sharing }));
+    const st = await settleAsync({ read: getJSON, write: putJSON, app: APP, own: list.map((x) => x.id), items, circles });
+    await putAsync(key, APP, first, KIND, APP, buildPayload({ app: APP, aliases: await getJSON('aliases.json', null), circles: st.circles, kins: list, sharing }));
+    await putJSON('sync/inbox.json', dropGone(buildInbox({ app: APP, items, sharing }), st.gone));
     await putJSON('sync/last.json', { at: new Date().toISOString(), note: items.some((i) => i.id !== APP) ? 'other apps found' : 'no other app has shared yet' });
     return 'Synced.';
   } catch (e) { return `Sync did not work: ${String(e.message || e).slice(0, 120)}`; }
