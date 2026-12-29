@@ -5,6 +5,7 @@ import { records, norm, isNothing, clampScore } from './src/parse.js';
 import { putAsync, listAsync, keyFrom } from './src/sync.js';
 import { buildPayload, buildInbox, KIND } from './src/hub.js';
 import { normalizeSharing } from './screen/lib/sharing.js';
+import { logArchive } from './src/runlog.js';
 import { settleAsync, dropGone, runArchiveAsync, localIdsAsync } from './src/gone.js';
 import { SPEC as ARCHIVE_SPEC } from './src/archive-spec.js';
 import { kin as kinCall } from './src/kin.js';
@@ -233,6 +234,7 @@ async function syncHub() {
     const items = await listAsync(key, APP, first, KIND);
     const st = await settleAsync({ read: getJSON, write: putJSON, app: APP, own: list.map((x) => x.id), items, circles, localIds: await localIdsAsync(ARCHIVE_STORE, ARCHIVE_SPEC) });
     const moved = await runArchiveAsync({ store: ARCHIVE_STORE, spec: ARCHIVE_SPEC, gone: st.gone, restore: st.restoreIds, kinNames: st.kinNames });
+    logArchive(st, moved);
     if (moved.problems.length) await putJSON('sync/archive-problems.json', { at: new Date().toISOString(), problems: moved.problems });
     await putAsync(key, APP, first, KIND, APP, buildPayload({ app: APP, aliases: await getJSON('aliases.json', null), circles: st.circles, kins: list, sharing }));
     await putJSON('sync/inbox.json', dropGone(buildInbox({ app: APP, items, sharing }), st.gone));
