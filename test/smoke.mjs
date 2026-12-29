@@ -26,4 +26,7 @@ end = run({ trigger: 'action', action: 'my_people', input: { name: 'Maya' }, kin
 check('my_people finds Maya', end[1].startsWith('Maya'));
 end = run({ trigger: 'action', action: 'sync_now', input: {} });
 check('sync without a key says so and does not fail', end[0] === 'end' && end[1] !== '--failed' && /sync key/.test(end[1]));
+const appLog = file('sync/log.json').lines;
+check('the log names the Kin on her lines and never holds what she said', appLog.some((l) => l.kin === 'Ava' && /^Asked a question/.test(l.t)) && !JSON.stringify(appLog).includes('letter I never sent'));
+check('the log has a general line for the run', appLog.some((l) => /^Run started/.test(l.t) && !l.kin));
 process.exit(failures ? 1 : 0);
