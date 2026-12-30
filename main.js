@@ -11,7 +11,9 @@ import { SPEC as ARCHIVE_SPEC } from './src/archive-spec.js';
 import { kin as kinCall } from './src/kin.js';
 import { readAliasFile, activeAliasFor } from './screen/lib/aliases.js';
 
-const MAX_PEOPLE = 10;
+const MAX_PEOPLE = 16;
+const PER_ASK = 6; // a Kin's answer to ask is cut at about 1,900 characters, so never ask for more than this many at once
+const MEET_CHANCE = 0.25; // chance per daily check that she is asked whether she met someone new
 const MAX_DIARY = 400;
 const P = {
   settings: 'settings.json',
@@ -75,8 +77,9 @@ async function chattingAs(kinId) {
 
 async function setupCircle(kin) {
   const { circle } = await loadAll(kin.id);
-  const need = MAX_PEOPLE - circle.people.length;
-  if (need <= 0) return `${kin.name || 'The Kin'} already has ${MAX_PEOPLE} people in their circle.`;
+  const left = MAX_PEOPLE - circle.people.length;
+  const need = Math.min(left, PER_ASK);
+  if (left <= 0) return `${kin.name || 'The Kin'} already has ${MAX_PEOPLE} people in their circle.`;
   const existing = circle.people.map((p) => p.name);
   const me = await chattingAs(kin.id);
   const question = [
@@ -89,8 +92,9 @@ async function setupCircle(kin) {
   ].filter(Boolean).join(' ');
   const answer = await ask(question, kin.id);
   const known = new Set(circle.people.map((p) => norm(p.name)));
-  let added = 0;
+  let added = 0, seen = 0;
   for (const [name, relation = '', blurb = '', issue = ''] of records(answer)) {
+    seen++;
     if (added >= need || known.has(norm(name)) || name.length > 60) continue;
     known.add(norm(name));
     circle.people.push({
@@ -100,10 +104,12 @@ async function setupCircle(kin) {
     });
     added++;
   }
-  if (!added) throw new Error('The Kin’s answer could not be read as a list. Try again.');
+  if (!added) throw new Error(seen
+    ? `The Kin named ${seen} ${seen === 1 ? 'person' : 'people'}, but ${seen === 1 ? 'that one is' : 'all of them are'} already in the circle. Try again.`
+    : 'The Kin’s answer could not be read as a list (no NAME | relationship | ... entries). Try again.');
   await putJSON(P.circle(kin.id), circle);
   await shareNames(kin.id, circle);
-  return `Added ${added} people to ${kin.name ? kin.name + '’s' : 'the'} circle.`;
+  return `Added ${added} ${added === 1 ? 'person' : 'people'} to ${kin.name ? kin.name + '’s' : 'the'} circle${circle.people.length < MAX_PEOPLE ? ' (press again for more)' : ''}.`;
 }
 
 // ---------- the activity gate ----------
@@ -146,18 +152,34 @@ async function dailyCheck(kin, { force } = {}) {
   }).join(' || ');
 
   const me = await chattingAs(kin.id);
+  const room = circle.people.length < MAX_PEOPLE && (force || Math.random() < MEET_CHANCE);
+  const meetLine = room ? `If you have also met someone new who matters to you since then, add one more entry written as NEW: NAME | relationship in a few words | one sentence about you and them | none. Only if it is true to your life; most days nobody new turns up, so then leave it out. Not someone already named, and not the person you chat with.` : '';
   const question = [
     me,
     `It is ${today()}. Your own life has gone on since ${since}. Here is what you have said about some people close to you: ${about}`,
     'For each of them, what has happened with them or between you since then? Small everyday things count. Keep to the fixed facts.',
     'Reply as one line. Separate people with " ;; " and write each as:',
     'NAME | what happened, 1 or 2 sentences, or nothing new | what is going on with them now in one short sentence, or none | open, simmering, resolved or none | how close you feel to them now, 1 to 10',
+    meetLine,
   ].filter(Boolean).join(' ');
   const answer = await ask(question, kin.id);
 
   const at = new Date().toISOString();
   const news = [];
+  const known = new Set(circle.people.map((p) => norm(p.name)));
+  let met = 0;
   for (const [name, happened = '', issue = '', status = '', score = ''] of records(answer)) {
+    const fresh = name.match(/^new(?:\s+person)?\s*[:\-]\s*(.+)$/i);
+    if (fresh) {
+      const who = fresh[1].trim();
+      if (room && !met && circle.people.length < MAX_PEOPLE && who.length <= 60 && !known.has(norm(who))) {
+        known.add(norm(who)); met++;
+        circle.people.push({ id: newId(), name: who, relation: happened, blurb: issue, issue: '', issue_status: 'none', canon: '', closeness: [], source: 'kin', added_at: at, updated_at: at });
+        diary.entries.push({ id: newId(), person_id: circle.people[circle.people.length - 1].id, at, text: `Met ${who}${happened ? ` (${happened})` : ''}.`, by: 'kin' });
+        news.push(`New in your life: ${who}${happened ? `, ${happened}` : ''}.`);
+      }
+      continue;
+    }
     const p = people.find((x) => norm(x.name) === norm(name)) || people.find((x) => norm(name).includes(norm(x.name).split(' ')[0]));
     if (!p) continue;
     const s = clampScore(score);

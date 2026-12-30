@@ -15,13 +15,15 @@ let failures = 0;
 const check = (name, ok) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); if (!ok) failures++; };
 
 run({ trigger: 'action', action: 'setup_circle', input: { kin_id: 'kin_ava' } });
-check('setup adds exactly 10 people', file('circle/kin_ava.json').people.length === 10);
+check('one ask adds at most 6 people', file('circle/kin_ava.json').people.length === 6);
+run({ trigger: 'action', action: 'setup_circle', input: { kin_id: 'kin_ava' } });
+check('asking again adds the rest', file('circle/kin_ava.json').people.length === 11);
 let end = run({ trigger: 'schedule', cron: '17 20 * * *' }, 10);
 check('gate skips a quiet day', /skipped/.test(end[1]));
 end = run({ trigger: 'schedule', cron: '17 20 * * *' }, 40);
 check('busy day writes diary entries', file('diary/kin_ava.json').entries.length === 2);
 check('cursor rotates', file('state/kin_ava.json').cursor === 3);
-check('names shared for Kins Go Places', file('shared/kin-people/kin_ava.json').people.length === 10);
+check('names shared for Kins Go Places', file('shared/kin-people/kin_ava.json').people.length === 11);
 end = run({ trigger: 'action', action: 'my_people', input: { name: 'Maya' }, kin: 'kin_ava' });
 check('my_people finds Maya', end[1].startsWith('Maya'));
 end = run({ trigger: 'action', action: 'sync_now', input: {} });

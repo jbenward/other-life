@@ -95,9 +95,9 @@ import * as SP from './lib/syncpanel.js';
   function renderRoster() {
     const box = $('roster'); box.textContent = '';
     $('circleLabel').textContent = `Circle · ${circle.people.length} ${circle.people.length === 1 ? 'person' : 'people'}`;
-    $('setup').classList.toggle('hidden', circle.people.length >= 10);
-    $('setup').textContent = circle.people.length ? `Fill the circle to 10` : 'Ask who is in their life';
-    if (!circle.people.length) box.appendChild(el('div', 'empty', 'The Kin will name the 10 people closest to them: family, friends, exes, coworkers, pets.'));
+    $('setup').classList.toggle('hidden', circle.people.length >= 16);
+    $('setup').textContent = circle.people.length ? `Ask for more people (${circle.people.length} of 16)` : 'Ask who is in their life';
+    if (!circle.people.length) box.appendChild(el('div', 'empty', 'The Kin will name the people closest to them: family, friends, exes, coworkers, pets.'));
     circle.people.forEach((p) => {
       const card = el('div', 'card person' + (p.id === selectedId ? ' sel' : ''));
       const left = el('div'); left.appendChild(el('b', null, p.name)); left.appendChild(el('span', 'muted', p.relation || ''));

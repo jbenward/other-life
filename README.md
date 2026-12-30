@@ -1,10 +1,10 @@
 # The Other Life of a Kin
 
-> Your Kin has a life when you're not looking. It names the 10 people and pets closest to it, from family and friends to exes and coworkers, and each gets a card. Every evening you've been chatting, a few of them change: a promotion, a breakup, a sick dog, a feud. The diary keeps score and the Kin remembers its own news. Use it for worldbuilding, richer small talk, gossip, drama and storylines. Edit anything, add people, or have your Kin bring news up.
+> Your Kin has a life when you're not looking. It names up to 16 people and pets closest to it, and now and then meets someone new,, from family and friends to exes and coworkers, and each gets a card. Every evening you've been chatting, a few of them change: a promotion, a breakup, a sick dog, a feud. The diary keeps score and the Kin remembers its own news. Use it for worldbuilding, richer small talk, gossip, drama and storylines. Edit anything, add people, or have your Kin bring news up.
 
 ## Basic usage
 
-1. Open the app, pick a Kin and press the setup button. The Kin names its 10 closest people from its backstory, memories and past chats, or invents some.
+1. Open the app, pick a Kin and press the setup button. The Kin names up to 6 closest people at a time (press again for more, up to 16) from its backstory, memories and past chats, or invents some.
 2. Just keep chatting. Every evening (20:17 your time), if you have exchanged enough messages (25 by default), 3 people from the circle get an update that lands in the diary.
 3. Open the app any time to read the diary, edit people, or press **Share news** to have the Kin bring an entry up in chat.
 
