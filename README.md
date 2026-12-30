@@ -1,6 +1,6 @@
 # The Other Life of a Kin
 
-> Your Kin has a life when you're not looking. It names up to 16 people and pets closest to it, and now and then meets someone new,, from family and friends to exes and coworkers, and each gets a card. Every evening you've been chatting, a few of them change: a promotion, a breakup, a sick dog, a feud. The diary keeps score and the Kin remembers its own news. Use it for worldbuilding, richer small talk, gossip, drama and storylines. Edit anything, add people, or have your Kin bring news up.
+> Your Kin has a life when you're not looking. It names up to 16 people and pets closest to it, and now and then meets someone new: family, friends, exes and coworkers. Each person gets a card. Every evening you've been chatting, a few of them change: a promotion, a breakup, a sick dog, a feud. The diary keeps score and the Kin remembers its own news. Use it for worldbuilding, richer small talk, gossip, drama and storylines. Edit anything, add people, or have your Kin bring news up.
 
 ## Basic usage
 
