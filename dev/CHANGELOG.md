@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- A circle can hold up to 16 people (was 10). People from the other apps via sync, Paste or typing in by hand were never capped; only the "ask who is in their life" button was.
+- That button asks for at most 6 people per press (press again for more): a Kin's reply is cut at about 1,900 characters, which a long list could pass. Its error now says whether the answer had no readable list or only people already in the circle.
+- While a circle has room, about one daily check in four also asks whether she has met someone new. If she has, the person is added with a diary entry and she is told as news.
+
 
 
 ## 0.7.1
